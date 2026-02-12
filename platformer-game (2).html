@@ -1,0 +1,497 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Poonai's Chase - Platformer Game</title>
+    <script src="https://cdn.jsdelivr.net/npm/phaser@3.70.0/dist/phaser.min.js"></script>
+    <style>
+        body {
+            margin: 0;
+            padding: 0;
+            display: flex;
+            justify-content: center;
+            align-items: center;
+            min-height: 100vh;
+            background: linear-gradient(135deg, #667eea 0%, #764ba2 100%);
+            font-family: Arial, sans-serif;
+        }
+        #game-container {
+            box-shadow: 0 10px 40px rgba(0,0,0,0.3);
+            border-radius: 10px;
+            overflow: hidden;
+        }
+    </style>
+</head>
+<body>
+    <div id="game-container"></div>
+    
+    <script>
+        class GameScene extends Phaser.Scene {
+            constructor() {
+                super('GameScene');
+                this.score = 0;
+                this.gameOver = false;
+            }
+
+            preload() {
+                // Create simple graphics for game objects
+                this.createGraphics();
+                
+                // We'll use HTML5 Audio for the meow sound in create()
+            }
+
+            createGraphics() {
+                // Cat sprite (black and white)
+                const playerGraphics = this.add.graphics();
+                
+                // Black tail (curved)
+                playerGraphics.fillStyle(0x000000);
+                playerGraphics.fillEllipse(26, 24, 8, 14);
+                
+                // White body
+                playerGraphics.fillStyle(0xffffff);
+                playerGraphics.fillEllipse(16, 20, 24, 28);
+                playerGraphics.fillCircle(16, 12, 11);
+                
+                // Black ears on top of head (triangular and prominent)
+                playerGraphics.fillStyle(0x000000);
+                playerGraphics.beginPath();
+                playerGraphics.moveTo(10, 12);
+                playerGraphics.lineTo(8, 2);
+                playerGraphics.lineTo(12, 8);
+                playerGraphics.closePath();
+                playerGraphics.fillPath();
+                
+                playerGraphics.beginPath();
+                playerGraphics.moveTo(22, 12);
+                playerGraphics.lineTo(24, 2);
+                playerGraphics.lineTo(20, 8);
+                playerGraphics.closePath();
+                playerGraphics.fillPath();
+                
+                // Pink inner ears
+                playerGraphics.fillStyle(0xff69b4);
+                playerGraphics.beginPath();
+                playerGraphics.moveTo(10, 10);
+                playerGraphics.lineTo(9, 5);
+                playerGraphics.lineTo(11, 8);
+                playerGraphics.closePath();
+                playerGraphics.fillPath();
+                
+                playerGraphics.beginPath();
+                playerGraphics.moveTo(22, 10);
+                playerGraphics.lineTo(23, 5);
+                playerGraphics.lineTo(21, 8);
+                playerGraphics.closePath();
+                playerGraphics.fillPath();
+                
+                // Black eyes
+                playerGraphics.fillStyle(0x000000);
+                playerGraphics.fillCircle(12, 10, 3); // left eye
+                playerGraphics.fillCircle(20, 10, 3); // right eye
+                
+                // Black patches on body
+                playerGraphics.fillEllipse(12, 24, 8, 10); // left patch
+                playerGraphics.fillEllipse(20, 22, 6, 8); // right patch
+                
+                // Pink nose
+                playerGraphics.fillStyle(0xff69b4);
+                playerGraphics.fillTriangle(14, 14, 18, 14, 16, 16);
+                
+                playerGraphics.generateTexture('player', 32, 32);
+                playerGraphics.destroy();
+
+                // Platform sprite
+                const platformGraphics = this.add.graphics();
+                platformGraphics.fillStyle(0x8B4513);
+                platformGraphics.fillRect(0, 0, 200, 20);
+                platformGraphics.generateTexture('platform', 200, 20);
+                platformGraphics.destroy();
+
+                // Ground sprite
+                const groundGraphics = this.add.graphics();
+                groundGraphics.fillStyle(0x654321);
+                groundGraphics.fillRect(0, 0, 800, 40);
+                groundGraphics.generateTexture('ground', 800, 40);
+                groundGraphics.destroy();
+
+                // Mouse sprite
+                const starGraphics = this.add.graphics();
+                
+                // Gray body
+                starGraphics.fillStyle(0x888888);
+                starGraphics.fillEllipse(12, 12, 16, 12);
+                starGraphics.fillCircle(7, 11, 6);
+                
+                // Pink ears
+                starGraphics.fillStyle(0xffb6c1);
+                starGraphics.fillCircle(5, 8, 3);
+                starGraphics.fillCircle(9, 8, 3);
+                
+                // Tail
+                starGraphics.lineStyle(2, 0x888888);
+                starGraphics.beginPath();
+                starGraphics.moveTo(18, 12);
+                starGraphics.lineTo(22, 10);
+                starGraphics.strokePath();
+                
+                // Eye
+                starGraphics.fillStyle(0x000000);
+                starGraphics.fillCircle(6, 11, 1.5);
+                
+                starGraphics.generateTexture('star', 24, 24);
+                starGraphics.destroy();
+
+                // Robot vacuum cleaner sprite
+                const enemyGraphics = this.add.graphics();
+                
+                // Body (circular)
+                enemyGraphics.fillStyle(0x333333);
+                enemyGraphics.fillCircle(16, 16, 14);
+                
+                // Top details
+                enemyGraphics.fillStyle(0x666666);
+                enemyGraphics.fillCircle(16, 16, 10);
+                
+                // Sensor lights
+                enemyGraphics.fillStyle(0xff0000);
+                enemyGraphics.fillCircle(12, 12, 2);
+                enemyGraphics.fillStyle(0x00ff00);
+                enemyGraphics.fillCircle(20, 12, 2);
+                
+                // Center button
+                enemyGraphics.fillStyle(0x000000);
+                enemyGraphics.fillCircle(16, 16, 4);
+                
+                // Bottom cleaning bar
+                enemyGraphics.fillStyle(0x222222);
+                enemyGraphics.fillRect(8, 26, 16, 4);
+                
+                enemyGraphics.generateTexture('enemy', 32, 32);
+                enemyGraphics.destroy();
+            }
+
+            create() {
+                // Add background
+                this.add.rectangle(400, 300, 800, 600, 0x87CEEB);
+
+                // Create sound system
+                this.audioContext = new (window.AudioContext || window.webkitAudioContext)();
+                
+                // Load actual cat meow sound
+                this.meowSound = new Audio('https://cdn.freesound.org/previews/415/415209_33711-lq.mp3');
+                this.meowSound.volume = 0.5;
+                
+                // Show title animation first
+                this.showTitleIntro();
+                
+                // Create platforms group
+                this.platforms = this.physics.add.staticGroup();
+
+                // Ground
+                this.platforms.create(400, 580, 'ground');
+
+                // Platforms
+                this.platforms.create(600, 450, 'platform');
+                this.platforms.create(50, 350, 'platform');
+                this.platforms.create(750, 280, 'platform');
+                this.platforms.create(400, 200, 'platform');
+
+                // Create cat player
+                this.player = this.physics.add.sprite(100, 450, 'player');
+                this.player.setBounce(0.2);
+                this.player.setCollideWorldBounds(true);
+
+                // Create mice group
+                this.stars = this.physics.add.group({
+                    key: 'star',
+                    repeat: 11,
+                    setXY: { x: 12, y: 0, stepX: 70 }
+                });
+
+                this.stars.children.iterate((child) => {
+                    child.setBounceY(0.95); // Very high bounce to keep them constantly moving
+                    child.setBounceX(0.5); // Add horizontal bounce
+                    child.setVelocityY(Phaser.Math.Between(50, 150)); // Initial velocity
+                    child.setVelocityX(Phaser.Math.Between(-30, 30)); // Slight horizontal movement
+                    child.setGravityY(-200); // Reduce gravity effect
+                    child.setCollideWorldBounds(true); // Keep them on screen
+                });
+
+                // Create vacuums group
+                this.enemies = this.physics.add.group();
+                
+                const enemy1 = this.enemies.create(300, 500, 'enemy');
+                enemy1.setBounce(1);
+                enemy1.setCollideWorldBounds(true);
+                enemy1.setVelocity(Phaser.Math.Between(-100, 100), 20);
+
+                const enemy2 = this.enemies.create(600, 350, 'enemy');
+                enemy2.setBounce(1);
+                enemy2.setCollideWorldBounds(true);
+                enemy2.setVelocity(Phaser.Math.Between(-100, 100), 20);
+
+                // Score text
+                this.scoreText = this.add.text(16, 16, 'Score: 0', {
+                    fontSize: '32px',
+                    fill: '#fff',
+                    stroke: '#000',
+                    strokeThickness: 4
+                });
+
+                // Controls text
+                this.add.text(400, 50, 'Arrow Keys to Move | Space to Jump | Catch Mice, Avoid Vacuums!', {
+                    fontSize: '18px',
+                    fill: '#fff',
+                    stroke: '#000',
+                    strokeThickness: 3
+                }).setOrigin(0.5, 0);
+
+                // Colliders
+                this.physics.add.collider(this.player, this.platforms);
+                this.physics.add.collider(this.stars, this.platforms);
+                this.physics.add.collider(this.enemies, this.platforms);
+
+                // Overlaps
+                this.physics.add.overlap(this.player, this.stars, this.collectStar, null, this);
+                this.physics.add.collider(this.player, this.enemies, this.hitEnemy, null, this);
+
+                // Input
+                this.cursors = this.input.keyboard.createCursorKeys();
+                this.spaceKey = this.input.keyboard.addKey(Phaser.Input.Keyboard.KeyCodes.SPACE);
+            }
+
+            update() {
+                if (this.gameOver) {
+                    return;
+                }
+
+                // Player movement
+                if (this.cursors.left.isDown) {
+                    this.player.setVelocityX(-160);
+                } else if (this.cursors.right.isDown) {
+                    this.player.setVelocityX(160);
+                } else {
+                    this.player.setVelocityX(0);
+                }
+
+                // Jumping
+                if ((this.cursors.up.isDown || this.spaceKey.isDown) && this.player.body.touching.down) {
+                    this.player.setVelocityY(-400);
+                }
+            }
+            
+            // Show game title with meow sound
+            showTitleIntro() {
+                // Create title text
+                const titleText = this.add.text(400, 300, "Poonai's Chase", {
+                    fontSize: '72px',
+                    fill: '#fff',
+                    stroke: '#000',
+                    strokeThickness: 8,
+                    fontStyle: 'bold'
+                }).setOrigin(0.5).setAlpha(0).setScale(0.5);
+                
+                // Play meow sound
+                this.playMeowSound();
+                
+                // Pause physics during intro
+                this.physics.pause();
+                
+                // Animate title: emerge (scale up and fade in)
+                this.tweens.add({
+                    targets: titleText,
+                    alpha: 1,
+                    scale: 1.2,
+                    duration: 800,
+                    ease: 'Back.easeOut',
+                    onComplete: () => {
+                        // Hold for a moment
+                        this.time.delayedCall(800, () => {
+                            // Fade out
+                            this.tweens.add({
+                                targets: titleText,
+                                alpha: 0,
+                                scale: 1.4,
+                                duration: 600,
+                                ease: 'Power2',
+                                onComplete: () => {
+                                    titleText.destroy();
+                                    // Resume physics after intro
+                                    this.physics.resume();
+                                }
+                            });
+                        });
+                    }
+                });
+            }
+            
+            // Play meow sound effect
+            playMeowSound() {
+                // Play the actual cat meow sound
+                if (this.meowSound) {
+                    this.meowSound.currentTime = 0; // Reset to start
+                    this.meowSound.play().catch(err => {
+                        console.log('Audio play failed:', err);
+                        // Fallback: create a simple beep if audio fails
+                        const oscillator = this.audioContext.createOscillator();
+                        const gainNode = this.audioContext.createGain();
+                        oscillator.connect(gainNode);
+                        gainNode.connect(this.audioContext.destination);
+                        oscillator.frequency.value = 500;
+                        gainNode.gain.setValueAtTime(0.3, this.audioContext.currentTime);
+                        gainNode.gain.exponentialRampToValueAtTime(0.01, this.audioContext.currentTime + 0.3);
+                        oscillator.start();
+                        oscillator.stop(this.audioContext.currentTime + 0.3);
+                    });
+                }
+            }
+            
+            // Play sound when collecting mouse
+            playCollectSound() {
+                const oscillator = this.audioContext.createOscillator();
+                const gainNode = this.audioContext.createGain();
+                
+                oscillator.connect(gainNode);
+                gainNode.connect(this.audioContext.destination);
+                
+                oscillator.frequency.value = 800;
+                oscillator.type = 'square';
+                
+                gainNode.gain.setValueAtTime(0.3, this.audioContext.currentTime);
+                gainNode.gain.exponentialRampToValueAtTime(0.01, this.audioContext.currentTime + 0.2);
+                
+                oscillator.start(this.audioContext.currentTime);
+                oscillator.stop(this.audioContext.currentTime + 0.2);
+            }
+            
+            // Play sound when hitting vacuum
+            playHitSound() {
+                const oscillator = this.audioContext.createOscillator();
+                const gainNode = this.audioContext.createGain();
+                
+                oscillator.connect(gainNode);
+                gainNode.connect(this.audioContext.destination);
+                
+                oscillator.frequency.value = 100;
+                oscillator.type = 'sawtooth';
+                
+                gainNode.gain.setValueAtTime(0.5, this.audioContext.currentTime);
+                gainNode.gain.exponentialRampToValueAtTime(0.01, this.audioContext.currentTime + 0.5);
+                
+                oscillator.start(this.audioContext.currentTime);
+                oscillator.stop(this.audioContext.currentTime + 0.5);
+            }
+
+            collectStar(player, mouse) {
+                mouse.disableBody(true, true);
+                
+                // Play collect sound
+                this.playCollectSound();
+                
+                this.score += 10;
+                this.scoreText.setText('Score: ' + this.score);
+
+                // Add more mice when all collected
+                if (this.stars.countActive(true) === 0) {
+                    this.stars.children.iterate((child) => {
+                        child.enableBody(true, child.x, 0, true, true);
+                        child.setBounceY(0.95); // Very high bounce
+                        child.setBounceX(0.5); // Add horizontal bounce
+                        child.setVelocityY(Phaser.Math.Between(50, 150)); // Initial velocity
+                        child.setVelocityX(Phaser.Math.Between(-30, 30)); // Slight horizontal movement
+                        child.setGravityY(-200); // Reduce gravity
+                        child.setCollideWorldBounds(true); // Keep them on screen
+                    });
+
+                    // Add another vacuum
+                    const x = (player.x < 400) ? Phaser.Math.Between(400, 800) : Phaser.Math.Between(0, 400);
+                    const enemy = this.enemies.create(x, 16, 'enemy');
+                    enemy.setBounce(1);
+                    enemy.setCollideWorldBounds(true);
+                    enemy.setVelocity(Phaser.Math.Between(-100, 100), 20);
+                }
+            }
+
+            hitEnemy(player, enemy) {
+                this.physics.pause();
+                this.gameOver = true;
+
+                // Play hit sound
+                this.playHitSound();
+                
+                // Shake camera
+                this.cameras.main.shake(500, 0.01);
+
+                // Snake-game style: vacuums swallow the cat
+                player.setTint(0xff0000);
+                
+                // Make all vacuums move toward the cat
+                this.enemies.children.iterate((vacuum) => {
+                    this.physics.moveToObject(vacuum, player, 200);
+                    
+                    // Scale up vacuum as it "swallows"
+                    this.tweens.add({
+                        targets: vacuum,
+                        scale: 1.5,
+                        duration: 500,
+                        ease: 'Power2'
+                    });
+                });
+                
+                // Shrink and fade out cat
+                this.tweens.add({
+                    targets: player,
+                    scale: 0,
+                    alpha: 0,
+                    duration: 800,
+                    ease: 'Power2',
+                    onComplete: () => {
+                        this.showGameOver();
+                    }
+                });
+            }
+            
+            showGameOver() {
+                this.add.text(400, 300, 'GAME OVER', {
+                    fontSize: '64px',
+                    fill: '#fff',
+                    stroke: '#000',
+                    strokeThickness: 8
+                }).setOrigin(0.5);
+
+                this.add.text(400, 370, 'Click to Restart', {
+                    fontSize: '32px',
+                    fill: '#fff',
+                    stroke: '#000',
+                    strokeThickness: 4
+                }).setOrigin(0.5);
+
+                this.input.once('pointerdown', () => {
+                    this.scene.restart();
+                    this.score = 0;
+                    this.gameOver = false;
+                });
+            }
+        }
+
+        const config = {
+            type: Phaser.AUTO,
+            width: 800,
+            height: 600,
+            parent: 'game-container',
+            physics: {
+                default: 'arcade',
+                arcade: {
+                    gravity: { y: 300 },
+                    debug: false
+                }
+            },
+            scene: GameScene
+        };
+
+        const game = new Phaser.Game(config);
+    </script>
+</body>
+</html>
