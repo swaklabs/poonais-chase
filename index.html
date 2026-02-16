@@ -260,6 +260,54 @@
                 // Input
                 this.cursors = this.input.keyboard.createCursorKeys();
                 this.spaceKey = this.input.keyboard.addKey(Phaser.Input.Keyboard.KeyCodes.SPACE);
+
+                // Touch controls state
+                this.touchLeft = false;
+                this.touchRight = false;
+                this.touchJump = false;
+
+                // On-screen touch buttons
+                this.createTouchControls();
+            }
+
+            createTouchControls() {
+                const btnSize = 60;
+                const btnAlpha = 0.4;
+                const btnY = 540;
+                const padding = 20;
+
+                // Left button
+                const leftBtn = this.add.circle(padding + btnSize / 2, btnY, btnSize / 2, 0x000000, btnAlpha)
+                    .setScrollFactor(0).setDepth(100).setInteractive();
+                this.add.text(padding + btnSize / 2, btnY, '\u25C0', {
+                    fontSize: '28px', fill: '#fff'
+                }).setOrigin(0.5).setScrollFactor(0).setDepth(101);
+
+                leftBtn.on('pointerdown', () => { this.touchLeft = true; });
+                leftBtn.on('pointerup', () => { this.touchLeft = false; });
+                leftBtn.on('pointerout', () => { this.touchLeft = false; });
+
+                // Right button
+                const rightBtn = this.add.circle(padding + btnSize * 1.5 + 10, btnY, btnSize / 2, 0x000000, btnAlpha)
+                    .setScrollFactor(0).setDepth(100).setInteractive();
+                this.add.text(padding + btnSize * 1.5 + 10, btnY, '\u25B6', {
+                    fontSize: '28px', fill: '#fff'
+                }).setOrigin(0.5).setScrollFactor(0).setDepth(101);
+
+                rightBtn.on('pointerdown', () => { this.touchRight = true; });
+                rightBtn.on('pointerup', () => { this.touchRight = false; });
+                rightBtn.on('pointerout', () => { this.touchRight = false; });
+
+                // Jump button
+                const jumpBtn = this.add.circle(800 - padding - btnSize / 2, btnY, btnSize / 2, 0x000000, btnAlpha)
+                    .setScrollFactor(0).setDepth(100).setInteractive();
+                this.add.text(800 - padding - btnSize / 2, btnY, '\u25B2', {
+                    fontSize: '28px', fill: '#fff'
+                }).setOrigin(0.5).setScrollFactor(0).setDepth(101);
+
+                jumpBtn.on('pointerdown', () => { this.touchJump = true; });
+                jumpBtn.on('pointerup', () => { this.touchJump = false; });
+                jumpBtn.on('pointerout', () => { this.touchJump = false; });
             }
 
             update() {
@@ -268,16 +316,16 @@
                 }
 
                 // Player movement
-                if (this.cursors.left.isDown) {
+                if (this.cursors.left.isDown || this.touchLeft) {
                     this.player.setVelocityX(-160);
-                } else if (this.cursors.right.isDown) {
+                } else if (this.cursors.right.isDown || this.touchRight) {
                     this.player.setVelocityX(160);
                 } else {
                     this.player.setVelocityX(0);
                 }
 
                 // Jumping
-                if ((this.cursors.up.isDown || this.spaceKey.isDown) && this.player.body.touching.down) {
+                if ((this.cursors.up.isDown || this.spaceKey.isDown || this.touchJump) && this.player.body.touching.down) {
                     this.player.setVelocityY(-400);
                 }
             }
@@ -481,6 +529,9 @@
             width: 800,
             height: 600,
             parent: 'game-container',
+            input: {
+                activePointers: 3
+            },
             physics: {
                 default: 'arcade',
                 arcade: {
