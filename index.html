@@ -2,17 +2,36 @@
 <html lang="en">
 <head>
     <meta charset="UTF-8">
-    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no">
+    <meta name="apple-mobile-web-app-capable" content="yes">
+    <meta name="mobile-web-app-capable" content="yes">
     <title>Poonai's Chase - Platformer Game</title>
     <script src="https://cdn.jsdelivr.net/npm/phaser@3.70.0/dist/phaser.min.js"></script>
     <style>
+        * {
+            margin: 0;
+            padding: 0;
+            box-sizing: border-box;
+            -webkit-tap-highlight-color: transparent;
+            -webkit-touch-callout: none;
+            -webkit-user-select: none;
+            user-select: none;
+        }
+
+        html, body {
+            width: 100%;
+            height: 100%;
+            overflow: hidden;
+            position: fixed;
+            touch-action: none;
+        }
+
         body {
             margin: 0;
             padding: 0;
             display: flex;
             justify-content: center;
             align-items: center;
-            min-height: 100vh;
             background: linear-gradient(135deg, #667eea 0%, #764ba2 100%);
             font-family: Arial, sans-serif;
         }
@@ -21,39 +40,46 @@
             border-radius: 10px;
             overflow: hidden;
         }
+
+        canvas {
+            display: block;
+        }
     </style>
 </head>
 <body>
     <div id="game-container"></div>
-    
+
     <script>
         class GameScene extends Phaser.Scene {
             constructor() {
                 super('GameScene');
                 this.score = 0;
                 this.gameOver = false;
+                this.touchLeft = false;
+                this.touchRight = false;
+                this.touchJump = false;
             }
 
             preload() {
                 // Create simple graphics for game objects
                 this.createGraphics();
-                
+
                 // We'll use HTML5 Audio for the meow sound in create()
             }
 
             createGraphics() {
                 // Cat sprite (black and white)
                 const playerGraphics = this.add.graphics();
-                
+
                 // Black tail (curved)
                 playerGraphics.fillStyle(0x000000);
                 playerGraphics.fillEllipse(26, 24, 8, 14);
-                
+
                 // White body
                 playerGraphics.fillStyle(0xffffff);
                 playerGraphics.fillEllipse(16, 20, 24, 28);
                 playerGraphics.fillCircle(16, 12, 11);
-                
+
                 // Black ears on top of head (triangular and prominent)
                 playerGraphics.fillStyle(0x000000);
                 playerGraphics.beginPath();
@@ -62,14 +88,14 @@
                 playerGraphics.lineTo(12, 8);
                 playerGraphics.closePath();
                 playerGraphics.fillPath();
-                
+
                 playerGraphics.beginPath();
                 playerGraphics.moveTo(22, 12);
                 playerGraphics.lineTo(24, 2);
                 playerGraphics.lineTo(20, 8);
                 playerGraphics.closePath();
                 playerGraphics.fillPath();
-                
+
                 // Pink inner ears
                 playerGraphics.fillStyle(0xff69b4);
                 playerGraphics.beginPath();
@@ -78,27 +104,27 @@
                 playerGraphics.lineTo(11, 8);
                 playerGraphics.closePath();
                 playerGraphics.fillPath();
-                
+
                 playerGraphics.beginPath();
                 playerGraphics.moveTo(22, 10);
                 playerGraphics.lineTo(23, 5);
                 playerGraphics.lineTo(21, 8);
                 playerGraphics.closePath();
                 playerGraphics.fillPath();
-                
+
                 // Black eyes
                 playerGraphics.fillStyle(0x000000);
                 playerGraphics.fillCircle(12, 10, 3); // left eye
                 playerGraphics.fillCircle(20, 10, 3); // right eye
-                
+
                 // Black patches on body
                 playerGraphics.fillEllipse(12, 24, 8, 10); // left patch
                 playerGraphics.fillEllipse(20, 22, 6, 8); // right patch
-                
+
                 // Pink nose
                 playerGraphics.fillStyle(0xff69b4);
                 playerGraphics.fillTriangle(14, 14, 18, 14, 16, 16);
-                
+
                 playerGraphics.generateTexture('player', 32, 32);
                 playerGraphics.destroy();
 
@@ -118,56 +144,56 @@
 
                 // Mouse sprite
                 const starGraphics = this.add.graphics();
-                
+
                 // Gray body
                 starGraphics.fillStyle(0x888888);
                 starGraphics.fillEllipse(12, 12, 16, 12);
                 starGraphics.fillCircle(7, 11, 6);
-                
+
                 // Pink ears
                 starGraphics.fillStyle(0xffb6c1);
                 starGraphics.fillCircle(5, 8, 3);
                 starGraphics.fillCircle(9, 8, 3);
-                
+
                 // Tail
                 starGraphics.lineStyle(2, 0x888888);
                 starGraphics.beginPath();
                 starGraphics.moveTo(18, 12);
                 starGraphics.lineTo(22, 10);
                 starGraphics.strokePath();
-                
+
                 // Eye
                 starGraphics.fillStyle(0x000000);
                 starGraphics.fillCircle(6, 11, 1.5);
-                
+
                 starGraphics.generateTexture('star', 24, 24);
                 starGraphics.destroy();
 
                 // Robot vacuum cleaner sprite
                 const enemyGraphics = this.add.graphics();
-                
+
                 // Body (circular)
                 enemyGraphics.fillStyle(0x333333);
                 enemyGraphics.fillCircle(16, 16, 14);
-                
+
                 // Top details
                 enemyGraphics.fillStyle(0x666666);
                 enemyGraphics.fillCircle(16, 16, 10);
-                
+
                 // Sensor lights
                 enemyGraphics.fillStyle(0xff0000);
                 enemyGraphics.fillCircle(12, 12, 2);
                 enemyGraphics.fillStyle(0x00ff00);
                 enemyGraphics.fillCircle(20, 12, 2);
-                
+
                 // Center button
                 enemyGraphics.fillStyle(0x000000);
                 enemyGraphics.fillCircle(16, 16, 4);
-                
+
                 // Bottom cleaning bar
                 enemyGraphics.fillStyle(0x222222);
                 enemyGraphics.fillRect(8, 26, 16, 4);
-                
+
                 enemyGraphics.generateTexture('enemy', 32, 32);
                 enemyGraphics.destroy();
             }
@@ -178,14 +204,14 @@
 
                 // Create sound system
                 this.audioContext = new (window.AudioContext || window.webkitAudioContext)();
-                
-                // Load actual cat meow sound
-                this.meowSound = new Audio('https://cdn.freesound.org/previews/415/415209_33711-lq.mp3');
-                this.meowSound.volume = 0.5;
-                
+
+                // Try different cat meow sound sources
+                this.meowSound = new Audio('https://assets.mixkit.co/active_storage/sfx/2585/2585-preview.mp3');
+                this.meowSound.volume = 0.6;
+
                 // Show title animation first
                 this.showTitleIntro();
-                
+
                 // Create platforms group
                 this.platforms = this.physics.add.staticGroup();
 
@@ -221,7 +247,7 @@
 
                 // Create vacuums group
                 this.enemies = this.physics.add.group();
-                
+
                 const enemy1 = this.enemies.create(300, 500, 'enemy');
                 enemy1.setBounce(1);
                 enemy1.setCollideWorldBounds(true);
@@ -240,8 +266,13 @@
                     strokeThickness: 4
                 });
 
-                // Controls text
-                this.add.text(400, 50, 'Arrow Keys to Move | Space to Jump | Catch Mice, Avoid Vacuums!', {
+                // Controls text - adaptive for mobile/desktop
+                const isMobile = this.sys.game.device.input.touch;
+                const controlsText = isMobile
+                    ? 'Use Touch Buttons | Catch Mice, Avoid Vacuums!'
+                    : 'Arrow Keys to Move | Space to Jump | Catch Mice, Avoid Vacuums!';
+
+                this.add.text(400, 50, controlsText, {
                     fontSize: '18px',
                     fill: '#fff',
                     stroke: '#000',
@@ -261,53 +292,103 @@
                 this.cursors = this.input.keyboard.createCursorKeys();
                 this.spaceKey = this.input.keyboard.addKey(Phaser.Input.Keyboard.KeyCodes.SPACE);
 
-                // Touch controls state
-                this.touchLeft = false;
-                this.touchRight = false;
-                this.touchJump = false;
-
-                // On-screen touch buttons
+                // Add mobile touch controls
                 this.createTouchControls();
             }
 
             createTouchControls() {
-                const btnSize = 60;
-                const btnAlpha = 0.4;
-                const btnY = 540;
-                const padding = 20;
+                // Only create touch controls on touch devices
+                if (!this.sys.game.device.input.touch) {
+                    return;
+                }
+
+                const buttonAlpha = 0.4;
+                const buttonSize = 70;
+                const margin = 30;
 
                 // Left button
-                const leftBtn = this.add.circle(padding + btnSize / 2, btnY, btnSize / 2, 0x000000, btnAlpha)
-                    .setScrollFactor(0).setDepth(100).setInteractive();
-                this.add.text(padding + btnSize / 2, btnY, '\u25C0', {
-                    fontSize: '28px', fill: '#fff'
-                }).setOrigin(0.5).setScrollFactor(0).setDepth(101);
+                this.leftButton = this.add.circle(
+                    margin + buttonSize/2,
+                    600 - margin - buttonSize/2,
+                    buttonSize/2,
+                    0xffffff,
+                    buttonAlpha
+                ).setScrollFactor(0).setDepth(1000).setInteractive();
 
-                leftBtn.on('pointerdown', () => { this.touchLeft = true; });
-                leftBtn.on('pointerup', () => { this.touchLeft = false; });
-                leftBtn.on('pointerout', () => { this.touchLeft = false; });
+                this.add.text(this.leftButton.x, this.leftButton.y, '\u25C0', {
+                    fontSize: '40px',
+                    fill: '#000'
+                }).setOrigin(0.5).setScrollFactor(0).setDepth(1001);
 
                 // Right button
-                const rightBtn = this.add.circle(padding + btnSize * 1.5 + 10, btnY, btnSize / 2, 0x000000, btnAlpha)
-                    .setScrollFactor(0).setDepth(100).setInteractive();
-                this.add.text(padding + btnSize * 1.5 + 10, btnY, '\u25B6', {
-                    fontSize: '28px', fill: '#fff'
-                }).setOrigin(0.5).setScrollFactor(0).setDepth(101);
+                this.rightButton = this.add.circle(
+                    margin + buttonSize/2 + buttonSize + 20,
+                    600 - margin - buttonSize/2,
+                    buttonSize/2,
+                    0xffffff,
+                    buttonAlpha
+                ).setScrollFactor(0).setDepth(1000).setInteractive();
 
-                rightBtn.on('pointerdown', () => { this.touchRight = true; });
-                rightBtn.on('pointerup', () => { this.touchRight = false; });
-                rightBtn.on('pointerout', () => { this.touchRight = false; });
+                this.add.text(this.rightButton.x, this.rightButton.y, '\u25B6', {
+                    fontSize: '40px',
+                    fill: '#000'
+                }).setOrigin(0.5).setScrollFactor(0).setDepth(1001);
 
                 // Jump button
-                const jumpBtn = this.add.circle(800 - padding - btnSize / 2, btnY, btnSize / 2, 0x000000, btnAlpha)
-                    .setScrollFactor(0).setDepth(100).setInteractive();
-                this.add.text(800 - padding - btnSize / 2, btnY, '\u25B2', {
-                    fontSize: '28px', fill: '#fff'
-                }).setOrigin(0.5).setScrollFactor(0).setDepth(101);
+                this.jumpButton = this.add.circle(
+                    800 - margin - buttonSize/2,
+                    600 - margin - buttonSize/2,
+                    buttonSize/2,
+                    0xffffff,
+                    buttonAlpha
+                ).setScrollFactor(0).setDepth(1000).setInteractive();
 
-                jumpBtn.on('pointerdown', () => { this.touchJump = true; });
-                jumpBtn.on('pointerup', () => { this.touchJump = false; });
-                jumpBtn.on('pointerout', () => { this.touchJump = false; });
+                this.add.text(this.jumpButton.x, this.jumpButton.y, '\u25B2', {
+                    fontSize: '40px',
+                    fill: '#000'
+                }).setOrigin(0.5).setScrollFactor(0).setDepth(1001);
+
+                // Left button events
+                this.leftButton.on('pointerdown', () => {
+                    this.touchLeft = true;
+                    this.leftButton.setAlpha(0.7);
+                });
+                this.leftButton.on('pointerup', () => {
+                    this.touchLeft = false;
+                    this.leftButton.setAlpha(buttonAlpha);
+                });
+                this.leftButton.on('pointerout', () => {
+                    this.touchLeft = false;
+                    this.leftButton.setAlpha(buttonAlpha);
+                });
+
+                // Right button events
+                this.rightButton.on('pointerdown', () => {
+                    this.touchRight = true;
+                    this.rightButton.setAlpha(0.7);
+                });
+                this.rightButton.on('pointerup', () => {
+                    this.touchRight = false;
+                    this.rightButton.setAlpha(buttonAlpha);
+                });
+                this.rightButton.on('pointerout', () => {
+                    this.touchRight = false;
+                    this.rightButton.setAlpha(buttonAlpha);
+                });
+
+                // Jump button events
+                this.jumpButton.on('pointerdown', () => {
+                    this.touchJump = true;
+                    this.jumpButton.setAlpha(0.7);
+                });
+                this.jumpButton.on('pointerup', () => {
+                    this.touchJump = false;
+                    this.jumpButton.setAlpha(buttonAlpha);
+                });
+                this.jumpButton.on('pointerout', () => {
+                    this.touchJump = false;
+                    this.jumpButton.setAlpha(buttonAlpha);
+                });
             }
 
             update() {
@@ -315,21 +396,25 @@
                     return;
                 }
 
-                // Player movement
-                if (this.cursors.left.isDown || this.touchLeft) {
+                // Player movement - keyboard or touch
+                const leftPressed = this.cursors.left.isDown || this.touchLeft;
+                const rightPressed = this.cursors.right.isDown || this.touchRight;
+                const jumpPressed = (this.cursors.up.isDown || this.spaceKey.isDown || this.touchJump) && this.player.body.touching.down;
+
+                if (leftPressed) {
                     this.player.setVelocityX(-160);
-                } else if (this.cursors.right.isDown || this.touchRight) {
+                } else if (rightPressed) {
                     this.player.setVelocityX(160);
                 } else {
                     this.player.setVelocityX(0);
                 }
 
                 // Jumping
-                if ((this.cursors.up.isDown || this.spaceKey.isDown || this.touchJump) && this.player.body.touching.down) {
+                if (jumpPressed) {
                     this.player.setVelocityY(-400);
                 }
             }
-            
+
             // Show game title with meow sound
             showTitleIntro() {
                 // Create title text
@@ -340,13 +425,13 @@
                     strokeThickness: 8,
                     fontStyle: 'bold'
                 }).setOrigin(0.5).setAlpha(0).setScale(0.5);
-                
+
                 // Play meow sound
                 this.playMeowSound();
-                
+
                 // Pause physics during intro
                 this.physics.pause();
-                
+
                 // Animate title: emerge (scale up and fade in)
                 this.tweens.add({
                     targets: titleText,
@@ -374,70 +459,118 @@
                     }
                 });
             }
-            
+
             // Play meow sound effect
             playMeowSound() {
-                // Play the actual cat meow sound
+                // Try to play the actual cat meow sound
                 if (this.meowSound) {
-                    this.meowSound.currentTime = 0; // Reset to start
+                    this.meowSound.currentTime = 0;
                     this.meowSound.play().catch(err => {
-                        console.log('Audio play failed:', err);
-                        // Fallback: create a simple beep if audio fails
-                        const oscillator = this.audioContext.createOscillator();
-                        const gainNode = this.audioContext.createGain();
-                        oscillator.connect(gainNode);
-                        gainNode.connect(this.audioContext.destination);
-                        oscillator.frequency.value = 500;
-                        gainNode.gain.setValueAtTime(0.3, this.audioContext.currentTime);
-                        gainNode.gain.exponentialRampToValueAtTime(0.01, this.audioContext.currentTime + 0.3);
-                        oscillator.start();
-                        oscillator.stop(this.audioContext.currentTime + 0.3);
+                        console.log('Audio play failed, using synthesized meow');
+                        this.playSynthesizedMeow();
                     });
+                } else {
+                    this.playSynthesizedMeow();
                 }
             }
-            
+
+            // Better synthesized cat meow sound
+            playSynthesizedMeow() {
+                const ctx = this.audioContext;
+                const now = ctx.currentTime;
+
+                // Create multiple oscillators for richer meow sound
+                const osc1 = ctx.createOscillator();
+                const osc2 = ctx.createOscillator();
+                const osc3 = ctx.createOscillator();
+                const gain = ctx.createGain();
+                const filter = ctx.createBiquadFilter();
+
+                osc1.connect(filter);
+                osc2.connect(filter);
+                osc3.connect(filter);
+                filter.connect(gain);
+                gain.connect(ctx.destination);
+
+                // Cat meow characteristics: starts mid-high, dips, then rises slightly
+                osc1.type = 'sawtooth';
+                osc2.type = 'square';
+                osc3.type = 'sine';
+
+                // Main frequency sweep (meow contour)
+                osc1.frequency.setValueAtTime(600, now);
+                osc1.frequency.linearRampToValueAtTime(400, now + 0.1);
+                osc1.frequency.linearRampToValueAtTime(500, now + 0.25);
+
+                osc2.frequency.setValueAtTime(300, now);
+                osc2.frequency.linearRampToValueAtTime(200, now + 0.1);
+                osc2.frequency.linearRampToValueAtTime(250, now + 0.25);
+
+                osc3.frequency.setValueAtTime(900, now);
+                osc3.frequency.linearRampToValueAtTime(600, now + 0.1);
+                osc3.frequency.linearRampToValueAtTime(750, now + 0.25);
+
+                // Filter for more natural sound
+                filter.type = 'lowpass';
+                filter.frequency.setValueAtTime(2000, now);
+                filter.frequency.linearRampToValueAtTime(1000, now + 0.15);
+
+                // Envelope
+                gain.gain.setValueAtTime(0, now);
+                gain.gain.linearRampToValueAtTime(0.4, now + 0.02);
+                gain.gain.linearRampToValueAtTime(0.3, now + 0.1);
+                gain.gain.exponentialRampToValueAtTime(0.01, now + 0.35);
+
+                osc1.start(now);
+                osc2.start(now);
+                osc3.start(now);
+                osc1.stop(now + 0.35);
+                osc2.stop(now + 0.35);
+                osc3.stop(now + 0.35);
+            }
+
             // Play sound when collecting mouse
             playCollectSound() {
                 const oscillator = this.audioContext.createOscillator();
                 const gainNode = this.audioContext.createGain();
-                
+
                 oscillator.connect(gainNode);
                 gainNode.connect(this.audioContext.destination);
-                
+
                 oscillator.frequency.value = 800;
                 oscillator.type = 'square';
-                
+
                 gainNode.gain.setValueAtTime(0.3, this.audioContext.currentTime);
                 gainNode.gain.exponentialRampToValueAtTime(0.01, this.audioContext.currentTime + 0.2);
-                
+
                 oscillator.start(this.audioContext.currentTime);
                 oscillator.stop(this.audioContext.currentTime + 0.2);
             }
-            
+
             // Play sound when hitting vacuum
             playHitSound() {
                 const oscillator = this.audioContext.createOscillator();
                 const gainNode = this.audioContext.createGain();
-                
+
                 oscillator.connect(gainNode);
                 gainNode.connect(this.audioContext.destination);
-                
+
                 oscillator.frequency.value = 100;
                 oscillator.type = 'sawtooth';
-                
+
                 gainNode.gain.setValueAtTime(0.5, this.audioContext.currentTime);
                 gainNode.gain.exponentialRampToValueAtTime(0.01, this.audioContext.currentTime + 0.5);
-                
+
                 oscillator.start(this.audioContext.currentTime);
                 oscillator.stop(this.audioContext.currentTime + 0.5);
             }
 
             collectStar(player, mouse) {
                 mouse.disableBody(true, true);
-                
+
                 // Play collect sound
                 this.playCollectSound();
-                
+
                 this.score += 10;
                 this.scoreText.setText('Score: ' + this.score);
 
@@ -468,17 +601,17 @@
 
                 // Play hit sound
                 this.playHitSound();
-                
+
                 // Shake camera
                 this.cameras.main.shake(500, 0.01);
 
                 // Snake-game style: vacuums swallow the cat
                 player.setTint(0xff0000);
-                
+
                 // Make all vacuums move toward the cat
                 this.enemies.children.iterate((vacuum) => {
                     this.physics.moveToObject(vacuum, player, 200);
-                    
+
                     // Scale up vacuum as it "swallows"
                     this.tweens.add({
                         targets: vacuum,
@@ -487,7 +620,7 @@
                         ease: 'Power2'
                     });
                 });
-                
+
                 // Shrink and fade out cat
                 this.tweens.add({
                     targets: player,
@@ -500,7 +633,7 @@
                     }
                 });
             }
-            
+
             showGameOver() {
                 this.add.text(400, 300, 'GAME OVER', {
                     fontSize: '64px',
@@ -509,7 +642,10 @@
                     strokeThickness: 8
                 }).setOrigin(0.5);
 
-                this.add.text(400, 370, 'Click to Restart', {
+                const isMobile = this.sys.game.device.input.touch;
+                const restartText = isMobile ? 'Tap to Restart' : 'Click to Restart';
+
+                this.add.text(400, 370, restartText, {
                     fontSize: '32px',
                     fill: '#fff',
                     stroke: '#000',
@@ -520,6 +656,9 @@
                     this.scene.restart();
                     this.score = 0;
                     this.gameOver = false;
+                    this.touchLeft = false;
+                    this.touchRight = false;
+                    this.touchJump = false;
                 });
             }
         }
@@ -529,6 +668,12 @@
             width: 800,
             height: 600,
             parent: 'game-container',
+            scale: {
+                mode: Phaser.Scale.FIT,
+                autoCenter: Phaser.Scale.CENTER_BOTH,
+                width: 800,
+                height: 600
+            },
             input: {
                 activePointers: 3
             },
